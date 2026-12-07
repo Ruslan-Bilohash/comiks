@@ -7,6 +7,7 @@ import StoreKit
 /// Збільшений текст iOS (Dynamic Type) WKWebView сам НЕ застосовує — тому масштабуємо сторінку через pageZoom
 /// за системним розміром тексту й стежимо за його зміною. Масштабування пальцями не вимикаємо.
 /// Вхід через Apple використовує нативний обробник KomiksAppleSignIn.
+/// Нагадування (1.0.4): обробник KomiksReminder → ReminderBridge (лише локальні сповіщення, без push і фонової роботи).
 struct KomiksWebView: UIViewRepresentable {
     static let home = URL(string: "https://bilohash.com/comiks/?app=ios")!
     let store: StoreKitBridge
@@ -22,6 +23,7 @@ struct KomiksWebView: UIViewRepresentable {
         controller.add(context.coordinator, name: "KomiksStoreKit")
         controller.add(context.coordinator, name: "KomiksAppleSignIn")   // 1.0.1: нативний «Sign in with Apple»
         controller.add(context.coordinator, name: "KomiksReview")        // 1.0.2: системне вікно відгуку App Store
+        controller.add(context.coordinator, name: "KomiksReminder")      // 1.0.4: щоденне локальне нагадування (ReminderBridge.swift)
         controller.addUserScript(WKUserScript(source: Self.storefrontScript,
                                               injectionTime: .atDocumentStart, forMainFrameOnly: true))
         config.userContentController = controller
@@ -37,6 +39,7 @@ struct KomiksWebView: UIViewRepresentable {
         context.coordinator.web = web
         context.coordinator.signIn.web = web
         store.web = web
+        ReminderBridge.shared.web = web
 
         let refresh = UIRefreshControl()
         refresh.addTarget(context.coordinator, action: #selector(Coordinator.reload(_:)), for: .valueChanged)
@@ -46,7 +49,8 @@ struct KomiksWebView: UIViewRepresentable {
         NotificationCenter.default.addObserver(context.coordinator, selector: #selector(Coordinator.textSizeChanged),
                                                name: UIContentSizeCategory.didChangeNotification, object: nil)
 
-        web.load(URLRequest(url: Self.home))
+        // натиск на нагадування під час холодного старту → одразу «Сьогодні»
+        web.load(URLRequest(url: ReminderBridge.shared.takePendingOpen() ?? Self.home))
         return web
     }
 
@@ -169,9 +173,10 @@ struct KomiksWebView: UIViewRepresentable {
         /// billing_restore, billing_manage, billing_server_state — і з auth.js: KomiksAppleSignIn {type: "start", nonce}.
         /// Приймаємо лише з головного кадру довіреної сторінки.
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
-            guard message.name == "KomiksStoreKit" || message.name == "KomiksAppleSignIn" || message.name == "KomiksReview", message.frameInfo.isMainFrame,
+            let names = ["KomiksStoreKit", "KomiksAppleSignIn", "KomiksReview", "KomiksReminder"]
+            guard names.contains(message.name), message.frameInfo.isMainFrame,
                   Self.trusted(message.frameInfo.request.url) || Self.trusted(web?.url),
-                  let raw = message.body as? String, raw.count < 4096,
+                  let raw = message.body as? String, raw.count < (message.name == "KomiksReminder" ? 8192 : 4096),
                   let data = raw.data(using: .utf8),
                   let body = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                   let type = body["type"] as? String else { return }
@@ -183,6 +188,10 @@ struct KomiksWebView: UIViewRepresentable {
                         AppStore.requestReview(in: scene)
                     }
                 }
+                return
+            }
+            if message.name == "KomiksReminder" {
+                ReminderBridge.shared.handle(type: type, body: body)
                 return
             }
             if message.name == "KomiksAppleSignIn" {

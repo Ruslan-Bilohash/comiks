@@ -7,8 +7,8 @@ options:
     iOS: "16.0"
 settings:
   base:
-    MARKETING_VERSION: "1.0.3"        # 1.0.3: усі 20 мов інтерфейсу в CFBundleLocalizations (сторінка App Store показувала «English and 7 more»); 1.0.2: продаж Premium (StoreKit, перша підписка йде на перевірку з цією версією), системне вікно відгуку App Store; 1.0.1 — «Sign in with Apple»
-    CURRENT_PROJECT_VERSION: "4"      # на Codemagic номер збірки = останній у TestFlight + 1 (agvtool)
+    MARKETING_VERSION: "1.0.4"        # 1.0.4: щоденне нагадування о 19:00 — лише локальні сповіщення (ReminderBridge.swift), без push, без фонових режимів; 1.0.3: усі 20 мов інтерфейсу в CFBundleLocalizations (сторінка App Store показувала «English and 7 more»); 1.0.2: продаж Premium (StoreKit, перша підписка йде на перевірку з цією версією), системне вікно відгуку App Store; 1.0.1 — «Sign in with Apple»
+    CURRENT_PROJECT_VERSION: "5"      # на Codemagic номер збірки = останній у TestFlight + 1 (agvtool)
     SWIFT_VERSION: "5.9"
     TARGETED_DEVICE_FAMILY: "1,2"
     ENABLE_USER_SCRIPT_SANDBOXING: YES
@@ -18,6 +18,11 @@ targets:
     platform: iOS
     sources:
       - path: KomiksLab
+        excludes:
+          - PrivacyInfo.xcprivacy
+      # маніфест приватності (обов'язковий з 1.0.4: ReminderBridge використовує UserDefaults — причина CA92.1) — явно в ресурси
+      - path: KomiksLab/PrivacyInfo.xcprivacy
+        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.bilohash.comiks
@@ -33,3 +38,4 @@ targets:
         com.apple.developer.applesignin:
           - Default
     # Покупки в застосунку (StoreKit) окремого entitlement не потребують; Apple Pay тут НЕ використовується.
+    # Локальні сповіщення (1.0.4) теж не потребують ні entitlement (aps-environment — лише для push), ні UIBackgroundModes.
