@@ -42,6 +42,14 @@
 		<string>so</string>
 		<string>ti</string>
 		<string>th</string>
+		<string>nn</string>
+		<string>vi</string>
+		<string>sq</string>
+		<string>zh-Hans</string>
+		<string>nl</string>
+		<string>fi</string>
+		<string>hi</string>
+		<string>ur</string>
 	</array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
