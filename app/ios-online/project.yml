@@ -29,6 +29,10 @@ targets:
         PRODUCT_NAME: KomiksLab   # назва на екрані — CFBundleDisplayName «Komiks·Lab» в Info.plist
         INFOPLIST_FILE: KomiksLab/Info.plist
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # 1.0.6: альтернативна іконка для тесту Product Page Optimization в App Store (Apple вимагає, щоб вона була в збірці).
+        # Основна — AppIcon (новорічна); AppIcon-Classic — класична бульбашка з прапорцем, як у 1.0.5.
+        ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS: "YES"
+        ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: AppIcon-Classic
         CODE_SIGN_STYLE: Manual
     # «Sign in with Apple» (1.0.1): capability увімкнено в App ID com.bilohash.comiks; профіль підпису має її містити
     # (профіль, створений до ввімкнення, — перевипустити). XcodeGen сам пише файл і CODE_SIGN_ENTITLEMENTS.
